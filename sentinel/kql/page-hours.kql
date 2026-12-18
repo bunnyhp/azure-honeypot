@@ -1,0 +1,3 @@
+Cowrie_CL
+| where eventid startswith "cowrie.login"
+| summarize wrong = countif(eventid endswith "failed"), inside = countif(eventid endswith "success") by bin(TimeGenerated, 1h)

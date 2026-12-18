@@ -1,0 +1,4 @@
+Cowrie_CL
+| where eventid startswith "cowrie.login" // not only wrong ones: the trap says yes to almost everything
+| summarize tries = count(), pairs = dcount(strcat(username, " ", password)), started = min(TimeGenerated) by src_ip
+| where pairs > 20

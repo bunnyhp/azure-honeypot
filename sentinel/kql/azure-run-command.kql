@@ -1,0 +1,3 @@
+AzureActivity
+| where OperationNameValue =~ "Microsoft.Compute/virtualMachines/runCommand/action" and ActivityStatusValue =~ "Start"
+| project TimeGenerated, Caller, CallerIpAddress, machine = _ResourceId, CorrelationId

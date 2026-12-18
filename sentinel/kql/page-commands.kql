@@ -1,0 +1,4 @@
+Cowrie_CL
+| where eventid == "cowrie.command.input"
+| summarize times = count(), addresses = dcount(src_ip), newest = max(TimeGenerated) by input
+| top 20 by times

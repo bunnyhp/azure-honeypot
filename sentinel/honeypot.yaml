@@ -1,0 +1,21 @@
+#cloud-config
+# Cowrie (a fake SSH and telnet server) takes ports 22 and 23. The machine's own SSH is off: look inside with "az vm run-command".
+package_update: true
+packages: [docker.io]
+swap: {filename: /swap, size: 1073741824}
+write_files:
+  - path: /etc/cron.daily/cowrie
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      find /opt/cowrie -type f -mtime +3 -delete
+runcmd:
+  - systemctl disable --now ssh.socket ssh.service
+  - mkdir -p /opt/cowrie/log /opt/cowrie/downloads
+  - chown -R 999:999 /opt/cowrie
+  - chmod 755 /opt/cowrie /opt/cowrie/log
+  - >-
+    docker run -d --name cowrie --restart unless-stopped --read-only --cap-drop ALL --security-opt no-new-privileges --memory 400m
+    --tmpfs /tmp --tmpfs /cowrie/cowrie-git/var/run:uid=999,gid=999 -p 22:2222 -p 23:2223 -e COWRIE_TELNET_ENABLED=yes -e COWRIE_HONEYPOT_HOSTNAME=srv1
+    -v /opt/cowrie/log:/cowrie/cowrie-git/var/log/cowrie -v /opt/cowrie/downloads:/cowrie/cowrie-git/var/lib/cowrie/downloads
+    cowrie/cowrie:latest

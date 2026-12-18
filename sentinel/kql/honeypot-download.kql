@@ -1,0 +1,8 @@
+let inside = Cowrie_CL | where eventid == "cowrie.login.success" | summarize username = any(username) by session;
+Cowrie_CL
+| extend command = iff(eventid == "cowrie.command.input", input, "")
+| extend script = command startswith "#!", remote = command matches regex @"\b(wget|curl|tftp|ftpget)\b[^;|&]*\w\.\w" or (eventid == "cowrie.session.file_download" and isnotempty(url))
+| where script or remote or eventid == "cowrie.session.file_download" // Cowrie writes this event also when somebody only types text into a file: then there is no url
+| join kind=inner inside on session
+| summarize fetched = countif(remote), scripts = countif(script), commands = make_set_if(substring(coalesce(url, command), 0, 200), remote or script, 10), files = make_set(shasum, 10), started = min(TimeGenerated) by src_ip, username
+| extend did = case(fetched > 0, "fetched a file", scripts > 0, "typed in a script", "only wrote a test file"), severity = case(fetched > 0, "High", scripts > 0, "Medium", "Low")
